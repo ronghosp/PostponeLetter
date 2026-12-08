@@ -60,7 +60,7 @@ tr.off{opacity:.45}
 #lock .box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px;width:min(380px,100%)}
 #lock .box{text-align:center}#lock label{text-align:left}
 #lock .logo{width:112px;height:112px;margin-bottom:10px}
-aside .logo{width:64px;height:64px;display:block;margin:0 6px 10px;border-radius:14px;box-shadow:0 0 0 2px #fff}
+aside .logo{width:64px;height:64px;display:block;margin:0 6px 10px;border-radius:14px}
 #lock h1{margin:0;color:var(--blue);font-size:21px}
 #lock input{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit;margin:4px 0}
 body.locked aside,body.locked main,body.locked #menu{display:none!important}
