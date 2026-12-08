@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>จดหมายเลื่อนนัด รพ.ร้องกวาง</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="stylesheet" href="fonts/sarabun.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="locked">
+<div id="lock">
+  <div class="box">
+    <img class="logo" src="logo.svg" alt="เลื่อน"><h1>จดหมายเลื่อนนัด</h1><p>โรงพยาบาลร้องกวาง · v1.1</p>
+    <div id="s1"><label>Gmail ผู้รับผิดชอบ<input type="email" id="email" autocomplete="username"></label><button class="btn" id="send">ส่งรหัส OTP</button></div>
+    <div id="s2" hidden><label>รหัส OTP 6 หลัก (ส่งไปที่อีเมล)<input type="text" id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label><button class="btn" id="verify">เข้าสู่ระบบ</button><button class="btn alt" id="back">เปลี่ยนอีเมล</button></div>
+    <div id="lmsg" role="alert"></div>
+  </div>
+</div>
+
+<button id="menu" class="btn">☰</button>
+<aside id="side">
+  <img class="logo" src="logo.svg" alt="">
+  <h1>จดหมายเลื่อนนัด</h1><small>รพ.ร้องกวาง · v1.1</small>
+  <nav>
+    <button data-p="import" class="on">1. นำเข้ารายชื่อ</button>
+    <button data-p="set">2. ข้อมูลจดหมาย</button>
+    <button data-p="tpl">3. จัดฟอร์ม</button>
+    <button data-p="check">4. ตรวจสอบรายชื่อ</button>
+    <button data-p="print">5. ตัวอย่าง / พิมพ์</button>
+  </nav>
+  <small id="who" style="margin-top:16px"></small>
+  <button class="btn alt" id="logout">ออกจากระบบ</button>
+  <small style="margin-top:12px">ข้อมูลผู้ป่วยประมวลผลในเครื่องนี้เท่านั้น ไม่ส่งออก และหายเมื่อปิดหน้าเว็บ</small>
+</aside>
+<main>
+<section class="page on" id="p-import">
+  <h2>นำเข้ารายชื่อ</h2>
+  <div class="card"><label>รายชื่อผู้ป่วยนัด (Excel ไฟล์เดียว)<input type="file" id="fXls" accept=".xlsx,.xls,.csv"></label>
+    <p class="note" style="text-indent:0">หัวคอลัมน์แถวแรก: HN, ชื่อผู้ป่วย, ที่อยู่ผู้ป่วย (ข้อความตามที่ดึงจาก HOSxP), คลินิก, วันที่นัด · รหัสไปรษณีย์เติมให้อัตโนมัติสำหรับที่อยู่ในจังหวัดแพร่ จังหวัดอื่นกรอกในเมนู 4</p>
+    <button class="btn alt" id="tpl">ดาวน์โหลดแบบฟอร์ม Excel</button><div id="mXls"></div></div>
+  <details class="card"><summary>ใช้ PDF จาก HOSxP แทน</summary>
+    <label>① รายชื่อนัด (PDF)<input type="file" id="fPdf" accept=".pdf"></label><div id="mPdf"></div>
+    <label>② ที่อยู่ (Excel/CSV จับคู่ด้วย HN)<input type="file" id="fAddr" accept=".xlsx,.xls,.csv"></label><div id="mAddr"></div></details>
+  <div class="card"><button class="btn alt" id="demo">ลองด้วยข้อมูลสมมติ</button> <button class="btn alt" id="clear">ล้างข้อมูลผู้ป่วย</button></div>
+</section>
+
+<section class="page" id="p-set">
+  <h2>ข้อมูลจดหมาย</h2>
+  <div class="card grid">
+    <label>วันนัดเดิม<input type="date" data-s="oldDate"><span class="note"></span></label>
+    <label>วันนัดใหม่<input type="date" data-s="newDate"><span class="note"></span></label>
+    <label>เวลานัดใหม่<input type="text" data-s="newTime"></label>
+    <label>วันที่ในหนังสือ<input type="date" data-s="docDate"><span class="note"></span></label>
+    <label>คลินิก<input type="text" data-s="clinic"></label>
+    <label>แพทย์ที่ติดภารกิจ<input type="text" data-s="doctor"></label>
+    <label>เหตุผล<input type="text" data-s="reason"></label>
+    <label>จุดให้บริการ<input type="text" data-s="place"></label>
+  </div>
+  <div class="card grid">
+    <label>เลขที่หนังสือ (เว้นว่าง = ไม่แสดง)<input type="text" data-s="docNo"></label>
+    <label>โทรศัพท์<input type="text" data-s="tel"></label>
+    <label>หน่วยงานผู้ออกใบแจ้ง<input type="text" data-s="unit"></label>
+    <div>
+      <label><input type="checkbox" data-s="showAddr"> พิมพ์ที่อยู่ท้ายจดหมาย</label>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="p-tpl">
+  <h2>จัดฟอร์ม</h2>
+  <p class="note" style="text-indent:0">ลากกล่องบนกระดาษเพื่อย้าย · ลากขอบขวาเพื่อปรับความกว้าง · ปุ่มลูกศรเลื่อนทีละ 1 มม. (กด Shift = 5 มม.) · ระบบบันทึกให้อัตโนมัติ</p>
+  <div class="tplgrid">
+    <div>
+      <div class="card">
+        <label>กล่องที่เลือก<select id="pick"></select></label>
+        <label>ข้อความ<textarea rows="7" id="bt"></textarea></label>
+        <div id="chips"></div>
+        <div class="grid g3">
+          <label>จากซ้าย (มม.)<input type="number" data-b="x" step="1"></label>
+          <label>จากบน (มม.)<input type="number" data-b="y" step="1"></label>
+          <label>กว้าง (มม.)<input type="number" data-b="w" step="1"></label>
+          <label>ขนาดอักษร (%)<input type="number" data-b="size" step="5"></label>
+          <label>ย่อหน้า (มม.)<input type="number" data-b="indent" step="1"></label>
+          <label>จัดแนว<select data-b="align"><option value="left">ชิดซ้าย</option><option value="center">กลาง</option><option value="right">ชิดขวา</option></select></label>
+        </div>
+        <label><input type="checkbox" data-b="bold"> ตัวหนา</label>
+        <label><input type="checkbox" data-b="hide"> ซ่อนกล่องนี้</label>
+        <button class="btn alt" id="center">จัดกล่องกึ่งกลางหน้า</button>
+        <button class="btn alt" id="add">+ เพิ่มกล่องข้อความ</button>
+        <button class="btn alt" id="del">ลบกล่องที่เพิ่ม</button>
+      </div>
+      <div class="card">
+        <div class="grid">
+          <label>ขนาดอักษรทั้งหน้า (%)<input type="number" data-s="size" step="5"></label>
+          <label>ระยะบรรทัด (%)<input type="number" data-s="lead" step="5"></label>
+        </div>
+        <button class="btn alt" id="reset">คืนค่าฟอร์มเดิม</button>
+        <button class="btn alt" id="expo">บันทึกฟอร์มเป็นไฟล์</button>
+        <label>โหลดฟอร์มจากไฟล์<input type="file" id="impo" accept=".json"></label>
+      </div>
+    </div>
+    <div id="pvcol"><div id="pvmsg"></div><div id="pv" tabindex="0"></div></div>
+  </div>
+</section>
+
+<section class="page" id="p-check">
+  <h2>ตรวจสอบรายชื่อ</h2>
+  <div id="summary"></div>
+  <p class="note" style="text-indent:0">แก้ชื่อ/ที่อยู่ในตารางได้ · เอาเครื่องหมายถูกออกถ้าไม่ส่งจดหมาย (เช่น แพทย์ให้มาพบก่อน) · "นัดใหม่เฉพาะราย" เว้นว่าง = ใช้วันนัดใหม่กลาง</p>
+  <div class="wrap"><table id="tb"></table></div>
+  <button class="btn" id="xls">ส่งออก Excel (ใช้ติดตาม)</button>
+</section>
+
+<section class="page" id="p-print">
+  <div class="noprint"><h2>ตัวอย่าง / พิมพ์</h2>
+    <div id="pmsg"></div>
+    <label><input type="checkbox" id="verified"> ตรวจรายชื่อ วันที่ และตัวสะกดแล้ว</label>
+    <button class="btn" id="print">พิมพ์ / บันทึก PDF (1 คน 1 หน้า)</button>
+    <button class="btn alt" id="envBtn">พิมพ์หน้าซอง DL</button>
+    <p class="note" style="text-indent:0">ในหน้าพิมพ์: กระดาษ A4 · Scale 100% · Margins "None" · ปิด Headers and footers</p>
+  </div>
+  <div id="sheets"></div>
+</section>
+</main>
+
+<script src="config.js"></script>
+<script src="vendor/pdf.min.js"></script>
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="app.js"></script>
+<script src="auth.js"></script>
+</body>
+</html>
