@@ -193,7 +193,7 @@ function globalChecks(){
   }
   if(S.newDate&&S.oldDate){const n=Math.round((dt(S.newDate)-dt(S.oldDate))/864e5); if(n>28) w.push(`เลื่อนออกไป ${n} วัน — ให้แพทย์คัดกรองรายที่รอไม่ได้ (หลังผ่าตัด ใส่เฝือก ยาจะหมด)`)}
   if(S.oldDate){const n=Math.round((dt(S.oldDate)-dt(S.docDate))/864e5); if(n<10) w.push(`เหลือ ${n} วันก่อนนัดเดิม จดหมายอาจถึงไม่ทัน ควรโทรแจ้งด้วย`)}
-  const cl=[...new Set(sel.map(p=>p.clinic).filter(Boolean))]; if(cl.length>1) w.push('มีหลายคลินิกในรายชื่อที่เลือก: '+cl.join(', ')+' — ใบแจ้งใช้ชื่อคลินิกจากเมนู 2 เหมือนกันทุกฉบับ');
+  const cl=[...new Set(sel.map(p=>p.clinic).filter(Boolean))]; if(cl.length>1) w.push('มีหลายคลินิกในรายชื่อที่เลือก: '+cl.join(', ')+' — ใบแจ้งใช้ชื่อคลินิกจากเมนู 2 เหมือนกันทุกฉบับ (เลือกส่งเฉพาะคลินิกได้ที่เมนู 3)');
   const sur=S.doctor.trim().split(/\s+/).pop(), flat=doctorText.replace(/\s/g,''), nn=s=>s.replace(/ณ/g,'น');
   if(sur&&flat&&!flat.includes(sur)&&nn(flat).includes(nn(sur))) w.push(`นามสกุลแพทย์ "${sur}" สะกด ณ/น ไม่ตรงกับใบรายชื่อ HOSxP — ยืนยันตัวสะกดก่อน`);
   const seq=P.map(p=>p.seq).filter(Boolean);
@@ -212,8 +212,14 @@ function renderSummary(){
 const ready=()=>P.filter(p=>p.send&&!issues(p).e.length);
 const tags=p=>{const i=issues(p);return i.e.map(t=>`<span class="tag err">${t}</span>`).join('')+i.w.map(t=>`<span class="tag warn">${t}</span>`).join('')||'<span class="tag ok">ผ่าน</span>'};
 const COLS=[['name','ชื่อ-สกุล'],['addr','ที่อยู่'],['zip','รหัสไปรษณีย์']];
+function renderClinicSel(){
+  const el=$('#clinicSel'),c={};P.forEach(p=>{const k=p.clinic||'(ไม่ระบุ)';c[k]=(c[k]||0)+1});
+  const cur=el.value; el.innerHTML='<option value="">ทุกคลินิก ('+P.length+' ราย)</option>'+Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<option value="${esc(k)}">${esc(k)} (${n} ราย)</option>`).join('');
+  el.value=[...el.options].some(o=>o.value===cur)?cur:''; el.closest('label').hidden=Object.keys(c).length<2;
+}
+$('#clinicSel').onchange=e=>{const v=e.target.value;if(v)P.forEach(p=>p.send=(p.clinic||'(ไม่ระบุ)')===v);else P.forEach(p=>p.send=true);$('#verified').checked=false;renderTable();renderSheets()};
 function renderTable(){
-  renderSummary();
+  renderClinicSel(); renderSummary();
   $('#tb').innerHTML='<tr><th>ส่ง</th><th>ผลตรวจสอบ</th><th>ลำดับ</th><th>HN</th>'+COLS.map(c=>`<th>${c[1]}</th>`).join('')+'<th>คลินิก</th><th>นัดเดิม</th><th>นัดใหม่เฉพาะราย</th></tr>'+
   P.map((p,i)=>`<tr data-i="${i}" class="${p.send?'':'off'}"><td><input type="checkbox" data-k="send" ${p.send?'checked':''}></td><td class="st">${tags(p)}</td><td>${p.seq??''}</td><td>${p.hn}</td>`+
     COLS.map(([k])=>`<td><input type="text" data-k="${k}" value="${esc(k==='zip'?zipOf(p):p[k])}"></td>`).join('')+
