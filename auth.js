@@ -1,6 +1,6 @@
 /* ล็อกอิน Gmail + OTP — ส่งไป Apps Script เฉพาะอีเมล รหัส และ token เท่านั้น ไม่มีข้อมูลผู้ป่วย */
 (()=>{
-  const API=(window.APP_CONFIG||{}).API_URL||'', IDLE=15*60*1000, KEY='pl_token';
+  const API=(window.APP_CONFIG||{}).API_URL||'', IDLE=30*60*1000, KEY='pl_token';
   const msg=(t,c='err')=>{$('#lmsg').innerHTML=t?`<div class="msg ${c}">${esc(t)}</div>`:''};
   let token='', last=Date.now();
   const store=t=>{try{t?sessionStorage.setItem(KEY,t):sessionStorage.removeItem(KEY)}catch(e){}};
@@ -41,7 +41,7 @@
   $('#back').onclick=()=>{step(1);msg('')};
   $('#logout').onclick=()=>lock('ออกจากระบบแล้ว ข้อมูลผู้ป่วยถูกล้างจากหน้าจอ');
   ['pointerdown','keydown','wheel','touchstart'].forEach(ev=>addEventListener(ev,()=>{if(token&&Date.now()-last<IDLE)last=Date.now()},{passive:true,capture:true}));
-  const tick=()=>{if(token&&Date.now()-last>=IDLE) lock('ไม่มีการใช้งานเกิน 15 นาที ระบบล็อกและล้างข้อมูลผู้ป่วยแล้ว')};
+  const tick=()=>{if(token&&Date.now()-last>=IDLE) lock('ไม่มีการใช้งานเกิน 30 นาที ระบบล็อกและล้างข้อมูลผู้ป่วยแล้ว')};
   setInterval(tick,15000); document.addEventListener('visibilitychange',tick);
   /* ตรวจสิทธิ์ซ้ำทุก 5 นาที */
   setInterval(()=>{if(token) api({action:'check',token}).then(r=>{if(!r.ok) return lock('หมดเวลาการเข้าใช้ กรุณาล็อกอินใหม่');const n=r.role||'admin';if(n!==role){setRole(n);$('#who').textContent=r.email+' ('+n+')'}syncForm(n,r.form)}).catch(()=>{})},5*60*1000);
