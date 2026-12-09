@@ -1,7 +1,10 @@
 /**
- * ระบบล็อกอิน OTP สำหรับเว็บจดหมายเลื่อนนัด รพ.ร้องกวาง (v1.0)
+ * ระบบล็อกอิน OTP สำหรับเว็บจดหมายเลื่อนนัด รพ.ร้องกวาง (v1.5)
  * ไม่รับ ไม่เก็บ ข้อมูลผู้ป่วย
- * ตั้งค่า: Project Settings > Script properties > ALLOWED_EMAILS = a@gmail.com,b@gmail.com
+ * ตั้งค่า: Project Settings > Script properties
+ *   ALLOWED_EMAILS = a@gmail.com,b@gmail.com  (เป็น admin ถ้าไม่ได้ตั้ง ADMIN_EMAILS)
+ *   ADMIN_EMAILS   = (ไม่บังคับ) ถ้าตั้ง เฉพาะรายชื่อนี้เป็น admin ส่วน ALLOWED_EMAILS ที่เหลือเป็น staff
+ * staff เพิ่ม/ลบจากหน้าเว็บ (เก็บใน STAFF_EMAILS อัตโนมัติ)
  */
 const OTP_TTL = 5 * 60;        // อายุรหัส (วินาที)
 const SESSION_TTL = 6 * 3600;  // อายุการเข้าใช้ (สูงสุดที่ CacheService เก็บได้)
@@ -18,6 +21,7 @@ function doPost(e) {
       if (q.action === 'verifyOtp') return out_(verifyOtp_(q));
       if (q.action === 'check') return out_(check_(q));
       if (q.action === 'logout') { CacheService.getScriptCache().remove('s_' + hash_(String(q.token))); return out_({ ok: true }); }
+      if (['listUsers', 'addStaff', 'removeStaff', 'saveForm'].indexOf(q.action) >= 0) return out_(admin_(q));
       return out_({ ok: false, error: 'คำสั่งไม่ถูกต้อง' });
     } finally { lock.releaseLock(); }
   } catch (err) {
@@ -28,10 +32,78 @@ function doPost(e) {
 
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-function allowed_(email) {
-  const list = (PropertiesService.getScriptProperties().getProperty('ALLOWED_EMAILS') || '')
+function list_(name) {
+  return (PropertiesService.getScriptProperties().getProperty(name) || '')
     .toLowerCase().split(/[,;\s]+/).filter(String);
-  return list.indexOf(email) >= 0;
+}
+
+function admins_() {
+  const a = list_('ADMIN_EMAILS');
+  return a.length ? a : list_('ALLOWED_EMAILS');
+}
+
+function role_(email) {
+  if (admins_().indexOf(email) >= 0) return 'admin';
+  if (list_('ALLOWED_EMAILS').indexOf(email) >= 0 || list_('STAFF_EMAILS').indexOf(email) >= 0) return 'staff';
+  return '';
+}
+
+function allowed_(email) { return !!role_(email); }
+
+function session_(q) {
+  const email = CacheService.getScriptCache().get('s_' + hash_(String(q.token || '')));
+  return email && allowed_(email) ? email : '';
+}
+
+function users_() {
+  const admins = admins_(), added = list_('STAFF_EMAILS'), staff = [];
+  list_('ALLOWED_EMAILS').concat(added).forEach(function (e) {
+    if (admins.indexOf(e) < 0 && !staff.some(function (s) { return s.email === e; }))
+      staff.push({ email: e, removable: list_('ALLOWED_EMAILS').indexOf(e) < 0 });
+  });
+  return { ok: true, admins: admins, staff: staff };
+}
+
+/* ฟอร์มกลาง (ไม่มีข้อมูลผู้ป่วย) แบ่งเก็บเป็นชิ้น เพราะ property หนึ่งค่ารับได้ราว 9 KB */
+function readForm_() {
+  const p = PropertiesService.getScriptProperties();
+  const n = Number(p.getProperty('FORM_N') || 0);
+  let s = '';
+  for (let i = 0; i < n; i++) s += p.getProperty('FORM_' + i) || '';
+  return s ? JSON.parse(s) : null;
+}
+
+function writeForm_(form, by) {
+  if (!form || !Array.isArray(form.layout) || !form.layout.length || form.layout.length > 40)
+    return { ok: false, error: 'ฟอร์มไม่ถูกต้อง' };
+  const at = Date.now();
+  const s = JSON.stringify({ layout: form.layout, size: Number(form.size) || 100, lead: Number(form.lead) || 100, at: at });
+  if (s.length > 30000) return { ok: false, error: 'ฟอร์มมีข้อความมากเกินไป' };
+  const p = PropertiesService.getScriptProperties();
+  const n = Math.ceil(s.length / 2500);
+  for (let i = 0; i < n; i++) p.setProperty('FORM_' + i, s.slice(i * 2500, (i + 1) * 2500));
+  p.setProperty('FORM_N', String(n));
+  console.log('saveForm: ' + by);
+  return { ok: true, at: at };
+}
+
+/* คำสั่งเฉพาะ admin — ตรวจสิทธิ์ที่ฝั่งเซิร์ฟเวอร์ทุกครั้ง */
+function admin_(q) {
+  const me = session_(q);
+  if (!me || role_(me) !== 'admin') return { ok: false, error: 'ไม่มีสิทธิ์ หรือหมดเวลาการเข้าใช้' };
+  if (q.action === 'saveForm') return writeForm_(q.form, me);
+  if (q.action === 'listUsers') return users_();
+  const email = String(q.email || '').trim().toLowerCase();
+  if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(email)) return { ok: false, error: 'อีเมลไม่ถูกต้อง' };
+  const staff = list_('STAFF_EMAILS').filter(function (e) { return e !== email; });
+  if (q.action === 'addStaff') {
+    if (role_(email)) return { ok: false, error: 'อีเมลนี้มีสิทธิ์อยู่แล้ว' };
+    staff.push(email);
+    if (staff.join(',').length > 8000) return { ok: false, error: 'รายชื่อ staff เต็ม' };
+  }
+  PropertiesService.getScriptProperties().setProperty('STAFF_EMAILS', staff.join(','));
+  console.log(q.action + ': ' + email + ' by ' + me);
+  return users_();
 }
 
 function hash_(s) {
@@ -72,12 +144,12 @@ function verifyOtp_(q) {
   const token = Utilities.getUuid() + Utilities.getUuid();
   c.put('s_' + hash_(token), email, SESSION_TTL);
   console.log('login: ' + email);
-  return { ok: true, token: token, email: email };
+  return { ok: true, token: token, email: email, role: role_(email), form: readForm_() };
 }
 
 function check_(q) {
-  const email = CacheService.getScriptCache().get('s_' + hash_(String(q.token || '')));
-  return email && allowed_(email) ? { ok: true, email: email } : { ok: false };
+  const email = session_(q);
+  return email ? { ok: true, email: email, role: role_(email), form: readForm_() } : { ok: false };
 }
 
 /** กด Run ฟังก์ชันนี้ครั้งแรกเพื่ออนุญาตให้ส่งอีเมล */

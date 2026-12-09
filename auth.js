@@ -10,9 +10,16 @@
     return r.json();
   }
   const step=n=>{$('#s1').hidden=n!==1;$('#s2').hidden=n!==2};
-  function open_(t,email){token=t;store(t);last=Date.now();$('#who').textContent=email;document.body.classList.remove('locked');$('#otp').value='';msg('');renderAll()}
+  /* Apps Script รุ่นเก่าไม่ส่ง role มา: ผู้ที่ล็อกอินได้คือผู้รับผิดชอบเดิม จึงถือเป็น admin */
+  let role='';
+  function setRole(r){
+    role=r;
+    $$('.adm').forEach(el=>el.hidden=r!=='admin');
+    if(r!=='admin'&&$('nav .adm.on')) $('nav [data-p=import]').click();
+  }
+  function open_(t,r){token=t;store(t);last=Date.now();setRole(r.role||'admin');$('#who').textContent=r.email+' ('+role+')';document.body.classList.remove('locked');$('#otp').value='';msg('');syncForm(role,r.form);renderAll()}
   function lock(why){
-    const t=token; token=''; store('');
+    const t=token; token=''; store(''); setRole(''); $('#users').innerHTML=$('#mUsers').innerHTML=$('#mPub').innerHTML='';
     $('#clear').click(); $('#verified').checked=false; $('#sheets').innerHTML=''; $('#pv').innerHTML=''; $('#tb').innerHTML='';
     document.body.classList.add('locked'); step(1); msg(why||'','warn');
     if(t) api({action:'logout',token:t}).catch(()=>{});
@@ -27,7 +34,7 @@
   });
   $('#verify').onclick=()=>busy($('#verify'),async()=>{
     const email=$('#email').value.trim().toLowerCase(), r=await api({action:'verifyOtp',email,code:$('#otp').value.trim()});
-    r.ok?open_(r.token,r.email):msg(r.error);
+    r.ok?open_(r.token,r):msg(r.error);
   });
   $('#email').onkeydown=e=>{if(e.key==='Enter')$('#send').click()};
   $('#otp').onkeydown=e=>{if(e.key==='Enter')$('#verify').click()};
@@ -37,8 +44,28 @@
   const tick=()=>{if(token&&Date.now()-last>=IDLE) lock('ไม่มีการใช้งานเกิน 15 นาที ระบบล็อกและล้างข้อมูลผู้ป่วยแล้ว')};
   setInterval(tick,15000); document.addEventListener('visibilitychange',tick);
   /* ตรวจสิทธิ์ซ้ำทุก 5 นาที */
-  setInterval(()=>{if(token) api({action:'check',token}).then(r=>{if(!r.ok) lock('หมดเวลาการเข้าใช้ กรุณาล็อกอินใหม่')}).catch(()=>{})},5*60*1000);
+  setInterval(()=>{if(token) api({action:'check',token}).then(r=>{if(!r.ok) return lock('หมดเวลาการเข้าใช้ กรุณาล็อกอินใหม่');const n=r.role||'admin';if(n!==role){setRole(n);$('#who').textContent=r.email+' ('+n+')'}syncForm(n,r.form)}).catch(()=>{})},5*60*1000);
+  /* ---------- admin ---------- */
+  const say=(el,t,c)=>{$(el).innerHTML=t?`<div class="msg ${c}">${esc(t)}</div>`:''};
+  async function admin(el,body,done){
+    say(el,'กำลังดำเนินการ…','warn');
+    try{
+      const r=await api({...body,token});
+      if(!r.ok) return say(el,r.error==='คำสั่งไม่ถูกต้อง'?'ต้องอัปเดต Apps Script เป็นรุ่น 1.5 ก่อน':r.error,'err');
+      say(el,'','ok'); done(r);
+    }catch(e){say(el,'เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง','err')}
+  }
+  function showUsers(r){
+    $('#users').innerHTML='<tr><th>อีเมล</th><th>สิทธิ์</th><th></th></tr>'+
+      r.admins.map(e=>`<tr><td>${esc(e)}</td><td>admin</td><td></td></tr>`).join('')+
+      r.staff.map(s=>`<tr><td>${esc(s.email)}</td><td>staff</td><td>${s.removable?`<button class="chip" data-del="${esc(s.email)}">ลบ</button>`:'ตั้งใน Apps Script'}</td></tr>`).join('');
+  }
+  $('nav [data-p=users]').addEventListener('click',()=>admin('#mUsers',{action:'listUsers'},showUsers));
+  $('#addStaff').onclick=()=>admin('#mUsers',{action:'addStaff',email:$('#newStaff').value.trim().toLowerCase()},r=>{showUsers(r);$('#newStaff').value='';say('#mUsers','เพิ่มแล้ว ล็อกอินด้วยอีเมลนี้ได้ทันที','ok')});
+  $('#newStaff').onkeydown=e=>{if(e.key==='Enter')$('#addStaff').click()};
+  $('#users').onclick=e=>{const m=e.target.dataset.del;if(m&&confirm('ลบสิทธิ์ของ '+m+' ?'))admin('#mUsers',{action:'removeStaff',email:m},showUsers)};
+  $('#publish').onclick=()=>{if(!confirm('ให้ผู้ใช้ทุกคนใช้ฟอร์มนี้?'))return;admin('#mPub',{action:'saveForm',form:{layout:S.layout,size:S.size,lead:S.lead}},r=>{S.formAt=r.at;save();say('#mPub','บันทึกแล้ว ผู้ใช้อื่นจะได้ฟอร์มนี้เมื่อล็อกอิน หรือภายใน 5 นาที','ok')})};
   if(!API){$('#send').disabled=true;return msg('ยังไม่ได้ตั้งค่า API_URL ในไฟล์ config.js (ดู README)','warn')}
   let saved=''; try{saved=sessionStorage.getItem(KEY)||''}catch(e){}
-  if(saved) api({action:'check',token:saved}).then(r=>r.ok?open_(saved,r.email):store('')).catch(()=>{});
+  if(saved) api({action:'check',token:saved}).then(r=>r.ok?open_(saved,r):store('')).catch(()=>{});
 })();
