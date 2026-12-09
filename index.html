@@ -14,7 +14,7 @@
 <body class="locked">
 <div id="lock">
   <div class="box">
-    <img class="logo" src="logo.svg" alt="เลื่อน"><h1>จดหมายเลื่อนนัด</h1><p>โรงพยาบาลร้องกวาง · v1.7</p>
+    <img class="logo" src="logo.svg" alt="เลื่อน"><h1>จดหมายเลื่อนนัด</h1><p>โรงพยาบาลร้องกวาง · v1.8</p>
     <div id="s1"><label>Gmail ผู้รับผิดชอบ<input type="email" id="email" autocomplete="username"></label><button class="btn" id="send">ส่งรหัส OTP</button></div>
     <div id="s2" hidden><label>รหัส OTP 6 หลัก (ส่งไปที่อีเมล)<input type="text" id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label><button class="btn" id="verify">เข้าสู่ระบบ</button><button class="btn alt" id="back">เปลี่ยนอีเมล</button></div>
     <div id="lmsg" role="alert"></div>
@@ -24,7 +24,7 @@
 <button id="menu" class="btn">☰</button>
 <aside id="side">
   <img class="logo" src="logo.svg" alt="">
-  <h1>จดหมายเลื่อนนัด</h1><small>รพ.ร้องกวาง · v1.7</small>
+  <h1>จดหมายเลื่อนนัด</h1><small>รพ.ร้องกวาง · v1.8</small>
   <nav>
     <button data-p="import" class="on">1. นำเข้ารายชื่อ</button>
     <button data-p="set">2. ข้อมูลจดหมาย</button>
@@ -119,6 +119,7 @@
 <section class="page" id="p-check">
   <h2>ตรวจสอบรายชื่อ</h2>
   <div id="summary"></div>
+  <label>เลือกส่งเฉพาะคลินิก<select id="clinicSel"></select></label>
   <p class="note" style="text-indent:0">แก้ชื่อ/ที่อยู่ในตารางได้ · เอาเครื่องหมายถูกออกถ้าไม่ส่งจดหมาย (เช่น แพทย์ให้มาพบก่อน) · "นัดใหม่เฉพาะราย" เว้นว่าง = ใช้วันนัดใหม่กลาง</p>
   <div class="wrap"><table id="tb"></table></div>
   <button class="btn" id="xls">ส่งออก Excel (ใช้ติดตาม)</button>
