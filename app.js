@@ -13,25 +13,24 @@ const key=h=>String(h??'').replace(/\D/g,'').replace(/^0+/,'');
 const DEF={oldDate:'',newDate:'',newTime:'13.00 – 16.30',docDate:iso(new Date()),clinic:'คลินิกกระดูกและข้อ',doctor:'',reason:'ติดราชการ',place:'ตึกผู้ป่วยนอก 1',docNo:'พร 0027.310/พิเศษ',tel:'0 5459 7115 ต่อ 111',unit:'ตึกผู้ป่วยนอก',size:100,lead:100,
 showAddr:true};
 const B=(id,label,x,y,w,text,o)=>Object.assign({id,label,x,y,w,text,size:100,align:'left',indent:0,bold:false,hide:false},o);
-const BODY='ตามที่โรงพยาบาลร้องกวางได้นัดท่านเข้ารับการตรวจที่{คลินิก} ใน{วันนัดเดิม} นั้น\nเนื่องจาก{แพทย์} {เหตุผล}ในวันดังกล่าว โรงพยาบาลร้องกวางจึงขอเลื่อนวันนัดของท่านเป็น{วันนัดใหม่} เวลา {เวลา} นาฬิกา ณ {จุดบริการ} โรงพยาบาลร้องกวาง โดยขอให้ท่านนำใบนัดเดิมและยาที่ใช้อยู่มาด้วย\nหากท่านมีอาการผิดปกติ เช่น ปวดมากขึ้น บวม แดง ชา มีไข้ หรือยาจะหมดก่อนวันนัด โปรดมาพบแพทย์ก่อนกำหนด หรือหากมีข้อสงสัย โปรดติดต่อ โทร. {โทร} ในวันและเวลาราชการ\nโรงพยาบาลร้องกวางขออภัยในความไม่สะดวกมา ณ โอกาสนี้';
+const BODY='เนื่องจากวันนัดของท่าน {วันนัดเดิม} {แพทย์} {เหตุผล} โรงพยาบาลร้องกวาง จึงขอเลื่อนวันนัดของท่านเป็น{วันนัดใหม่} {เวลา} น. โดยขอให้ท่านนำใบนัดเดิมมาด้วย หากมีข้อสงสัย โปรดติดต่อ โทร. {โทร} ในวันและเวลาราชการ\nโรงพยาบาลร้องกวางขออภัยในความไม่สะดวกมา ณ โอกาสนี้';
+const FORM_V=2; /* เปลี่ยนเลขเมื่อเปลี่ยนฟอร์มเริ่มต้น */
 const LAYOUT=()=>[
-  B('head','หัวกระดาษ: ตึกผู้ป่วยนอก',25,18,165,'{จุดบริการ} โรงพยาบาลร้องกวาง',{align:'center',bold:true,size:115}),
-  B('addr','หัวกระดาษ: ที่อยู่ / โทร',25,25.5,165,'323 หมู่ที่ 6 ตำบลร้องเข็ม อำเภอร้องกวาง จังหวัดแพร่ 54140\nโทร. {โทร}',{align:'center'}),
+  B('head','หัวกระดาษ: ตึกผู้ป่วยนอก',129,18,70,'{จุดบริการ} โรงพยาบาลร้องกวาง',{bold:true}),
+  B('addr','หัวกระดาษ: ที่อยู่ / โทร',129.5,25,60.5,'323 หมู่ที่ 6 ตำบลร้องเข็ม อำเภอร้องกวาง จังหวัดแพร่ 54140\nโทร. {โทร}'),
   B('no','เลขที่หนังสือ',25,40,70,'ที่ {เลขที่}'),
   B('date','วันที่',70,49,75,'{วันที่}',{align:'center'}),
   B('subject','เรื่อง',25,58,165,'เรื่อง    ขอเลื่อนวันนัดตรวจ{คลินิก}'),
-  B('to','เรียน',25,66,165,'เรียน    {ชื่อ} (HN {HN})'),
+  B('to','เรียน',25,66,165,'เรียน    {ชื่อ} (HN {HN})',{hide:true}),
   B('body','เนื้อความ',25,75,165,BODY,{indent:25}),
-  B('close','คำลงท้าย',55,172,105,'จึงเรียนมาเพื่อทราบ',{align:'center'}),
-  B('unit','ท้ายจดหมาย: ตึกผู้ป่วยนอก',55,179,105,'{หน่วยงาน} โรงพยาบาลร้องกวาง',{align:'center'}),
-  B('rule','เส้นแบ่งส่วนที่อยู่',25,246,170,'',{rule:true,env:true}),
-  B('from','ที่อยู่ผู้ส่ง',25,253,65,'โรงพยาบาลร้องกวาง\n323 หมู่ที่ 6 ตำบลร้องเข็ม\nอำเภอร้องกวาง จังหวัดแพร่ 54140',{size:90,env:true}),
-  B('rcpt','ที่อยู่ผู้รับ',115,253,80,'{ที่อยู่ผู้รับ}',{bold:true,env:true}),
+  B('close','คำลงท้าย',56.5,111.5,105,'จึงเรียนมาเพื่อทราบ',{align:'center'}),
+  B('unit','ท้ายจดหมาย: ตึกผู้ป่วยนอก',56.5,119.5,105,'{หน่วยงาน} โรงพยาบาลร้องกวาง',{align:'center'}),
+  B('rule','เส้นแบ่งส่วนที่อยู่',23,215.5,170,'',{rule:true,env:true}),
+  B('from','ที่อยู่ผู้ส่ง',23,223,65,'โรงพยาบาลร้องกวาง\n323 หมู่ที่ 6 ตำบลร้องเข็ม\nอำเภอร้องกวาง จังหวัดแพร่ 54140',{size:105,env:true}),
+  B('rcpt','ที่อยู่ผู้รับ',112.5,223.5,80,'{ที่อยู่ผู้รับ}',{size:130,bold:true,env:true}),
 ];
 let S={...DEF}; try{Object.assign(S,JSON.parse(localStorage.getItem('pl_set')||'{}'),{docDate:DEF.docDate})}catch(e){}
-if(!Array.isArray(S.layout)||!S.layout.length){S.layout=LAYOUT();
-  if(S.tBody) S.layout.find(b=>b.id==='body').text=S.tBody;
-  if(S.tSubject) S.layout.find(b=>b.id==='subject').text='เรื่อง    '+S.tSubject;}
+if(S.formV!==FORM_V||!Array.isArray(S.layout)||!S.layout.length){S.layout=LAYOUT();S.size=S.lead=100;S.formV=FORM_V}
 const save=()=>{try{localStorage.setItem('pl_set',JSON.stringify(S))}catch(e){}};
 let P=[], parseInfo={}, addrMap=new Map(), doctorText='';
 
@@ -201,7 +200,7 @@ function globalChecks(){
   if(seq.length){const have=new Set(seq),miss=[];for(let i=1;i<=Math.max(...seq);i++) if(!have.has(i)) miss.push(i); if(miss.length) e.push('ลำดับในใบรายชื่อหายไป: '+miss.slice(0,20).join(', '))}
   if(parseInfo.bad?.length) e.push(`มี ${parseInfo.bad.length} บรรทัด/แถวที่อ่าน HN ไม่ได้ — ตรวจไฟล์ต้นทาง`);
   const txt=S.layout.filter(b=>!off(b)).map(b=>b.text).join(' ');
-  for(const k of ['ชื่อ','วันนัดใหม่']) if(!txt.includes('{'+k+'}')) e.push(`รูปแบบใบแจ้งไม่มี {${k}} (เมนู 3)`);
+  for(const k of ['ชื่อ','วันนัดใหม่']) if(!txt.includes('{'+k+'}')&&!(k==='ชื่อ'&&txt.includes('{ที่อยู่ผู้รับ}'))) e.push(`รูปแบบใบแจ้งไม่มี {${k}} (เมนู 3)`);
   return {e,w};
 }
 const msgs=(a,c)=>a.map(t=>`<div class="msg ${c}">${esc(t)}</div>`).join('');
