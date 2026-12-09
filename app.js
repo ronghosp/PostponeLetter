@@ -121,11 +121,11 @@ $('#fXls').onchange=async e=>{
     const data=await sheetRows(f);
     if(!data.length) throw new Error('ไฟล์ยังไม่มีข้อมูลผู้ป่วย');
     if(!Object.keys(data[0]).some(k=>/^hn$/i.test(k.trim()))) throw new Error('ไม่พบคอลัมน์ HN ในแถวแรก');
-    const miss=[['ชื่อผู้ป่วย',/^ชื่อ/],['วันที่นัด',/^วัน.*นัด|นัดวันที่|nextdate/i]].filter(([,re])=>!Object.keys(data[0]).some(k=>re.test(k.trim()))).map(x=>x[0]);
+    const miss=[['ชื่อผู้ป่วย',/^ชื่อ|^ptname|^name/i],['วันที่นัด',/^วัน.*นัด|นัดวันที่|nextdate/i]].filter(([,re])=>!Object.keys(data[0]).some(k=>re.test(k.trim()))).map(x=>x[0]);
     if(miss.length) throw new Error('ไม่พบคอลัมน์ '+miss.join(', '));
     const bad=[], rows=[];
     data.forEach((r,i)=>{
-      const hn=txt(r,/^hn$/i), name=txt(r,/^ชื่อ/).replace(/\s+/g,' ');
+      const hn=txt(r,/^hn$/i), name=txt(r,/^ชื่อ|^ptname|^name/i).replace(/\s+/g,' ');
       if(!hn){if(name) bad.push(i+2); return}
       if(!rows.length&&!Object.keys(r).some(k=>/^ที่อยู่|^addr/i.test(k.trim()))) throw new Error('ไม่พบคอลัมน์ ที่อยู่ผู้ป่วย');
       rows.push({hn,name,clinic:txt(r,/^คลินิก|clinic/i),appt:cellDate(pick(r,/^วัน.*นัด|นัดวันที่|nextdate/i)),time:'',...readAddr(r)});
@@ -149,7 +149,7 @@ $('#fAddr').onchange=async e=>{
   try{
     const rows=await sheetRows(f);
     addrMap=new Map();
-    rows.forEach(r=>{const hn=key(txt(r,/^hn$/i)); if(hn) addrMap.set(hn,{name:txt(r,/^ชื่อ/),...readAddr(r)})});
+    rows.forEach(r=>{const hn=key(txt(r,/^hn$/i)); if(hn) addrMap.set(hn,{name:txt(r,/^ชื่อ|^ptname|^name/i),...readAddr(r)})});
     applyAddr(); renderAll();
     const n=P.filter(p=>addrMap.has(key(p.hn))).length;
     $('#mAddr').innerHTML=addrMap.size?`<div class="msg ${n<P.length?'warn':'ok'}">ไฟล์ที่อยู่ ${addrMap.size} ราย จับคู่ได้ ${n}/${P.length}</div>`:'<div class="msg err">ไม่พบคอลัมน์ HN</div>';
