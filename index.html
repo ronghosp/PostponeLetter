@@ -14,7 +14,7 @@
 <body class="locked">
 <div id="lock">
   <div class="box">
-    <img class="logo" src="logo.svg" alt="เลื่อน"><h1>จดหมายเลื่อนนัด</h1><p>โรงพยาบาลร้องกวาง · v1.4</p>
+    <img class="logo" src="logo.svg" alt="เลื่อน"><h1>จดหมายเลื่อนนัด</h1><p>โรงพยาบาลร้องกวาง · v1.5</p>
     <div id="s1"><label>Gmail ผู้รับผิดชอบ<input type="email" id="email" autocomplete="username"></label><button class="btn" id="send">ส่งรหัส OTP</button></div>
     <div id="s2" hidden><label>รหัส OTP 6 หลัก (ส่งไปที่อีเมล)<input type="text" id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label><button class="btn" id="verify">เข้าสู่ระบบ</button><button class="btn alt" id="back">เปลี่ยนอีเมล</button></div>
     <div id="lmsg" role="alert"></div>
@@ -24,13 +24,14 @@
 <button id="menu" class="btn">☰</button>
 <aside id="side">
   <img class="logo" src="logo.svg" alt="">
-  <h1>จดหมายเลื่อนนัด</h1><small>รพ.ร้องกวาง · v1.4</small>
+  <h1>จดหมายเลื่อนนัด</h1><small>รพ.ร้องกวาง · v1.5</small>
   <nav>
     <button data-p="import" class="on">1. นำเข้ารายชื่อ</button>
     <button data-p="set">2. ข้อมูลจดหมาย</button>
-    <button data-p="tpl">3. จัดฟอร์ม</button>
-    <button data-p="check">4. ตรวจสอบรายชื่อ</button>
-    <button data-p="print">5. ตัวอย่าง / พิมพ์</button>
+    <button data-p="check">3. ตรวจสอบรายชื่อ</button>
+    <button data-p="print">4. ตัวอย่าง / พิมพ์</button>
+    <button data-p="tpl" class="adm" hidden>⚙ จัดฟอร์ม</button>
+    <button data-p="users" class="adm" hidden>👥 ผู้ใช้งาน</button>
   </nav>
   <small id="who" style="margin-top:16px"></small>
   <button class="btn alt" id="logout">ออกจากระบบ</button>
@@ -40,7 +41,7 @@
 <section class="page on" id="p-import">
   <h2>นำเข้ารายชื่อ</h2>
   <div class="card"><label>รายชื่อผู้ป่วยนัด (Excel ไฟล์เดียว)<input type="file" id="fXls" accept=".xlsx,.xls,.csv"></label>
-    <p class="note" style="text-indent:0">หัวคอลัมน์แถวแรก: HN, ชื่อผู้ป่วย, ที่อยู่ผู้ป่วย (ข้อความตามที่ดึงจาก HOSxP), คลินิก, วันที่นัด · รหัสไปรษณีย์เติมให้อัตโนมัติสำหรับที่อยู่ในจังหวัดแพร่ จังหวัดอื่นกรอกในเมนู 4</p>
+    <p class="note" style="text-indent:0">หัวคอลัมน์แถวแรก: HN, ชื่อผู้ป่วย, ที่อยู่ผู้ป่วย (ข้อความตามที่ดึงจาก HOSxP), คลินิก, วันที่นัด · รหัสไปรษณีย์เติมให้อัตโนมัติสำหรับที่อยู่ในจังหวัดแพร่ จังหวัดอื่นกรอกในเมนู 3</p>
     <button class="btn alt" id="tpl">ดาวน์โหลดแบบฟอร์ม Excel</button><div id="mXls"></div></div>
   <details class="card"><summary>ใช้ PDF จาก HOSxP แทน</summary>
     <label>① รายชื่อนัด (PDF)<input type="file" id="fPdf" accept=".pdf"></label><div id="mPdf"></div>
@@ -72,7 +73,8 @@
 
 <section class="page" id="p-tpl">
   <h2>จัดฟอร์ม</h2>
-  <p class="note" style="text-indent:0">ลากกล่องบนกระดาษเพื่อย้าย · ลากขอบขวาเพื่อปรับความกว้าง · ปุ่มลูกศรเลื่อนทีละ 1 มม. (กด Shift = 5 มม.) · ระบบบันทึกให้อัตโนมัติ</p>
+  <p class="note" style="text-indent:0">ลากกล่องบนกระดาษเพื่อย้าย · ลากขอบขวาเพื่อปรับความกว้าง · ปุ่มลูกศรเลื่อนทีละ 1 มม. (กด Shift = 5 มม.) · บันทึกร่างในเครื่องนี้อัตโนมัติ กด "ใช้ฟอร์มนี้กับทุกคน" เมื่อแก้เสร็จ</p>
+  <div class="card"><button class="btn" id="publish">ใช้ฟอร์มนี้กับทุกคน</button><div id="mPub"></div></div>
   <div class="tplgrid">
     <div>
       <div class="card">
@@ -105,6 +107,13 @@
     </div>
     <div id="pvcol"><div id="pvmsg"></div><div id="pv" tabindex="0"></div></div>
   </div>
+</section>
+
+<section class="page" id="p-users">
+  <h2>ผู้ใช้งาน</h2>
+  <div class="card"><label>เพิ่ม staff (อีเมล Gmail)<input type="text" id="newStaff" inputmode="email" autocomplete="off"></label><button class="btn" id="addStaff">เพิ่ม staff</button><div id="mUsers"></div></div>
+  <div class="wrap"><table id="users"></table></div>
+  <p class="note" style="text-indent:0">staff ใช้งานเมนู 1–4 ได้ · admin จัดฟอร์มและจัดการผู้ใช้ได้ (กำหนด admin ใน Apps Script)</p>
 </section>
 
 <section class="page" id="p-check">

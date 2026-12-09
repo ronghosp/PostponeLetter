@@ -90,7 +90,7 @@ $('#fPdf').onchange=async e=>{
   const m=$('#mPdf'); m.innerHTML='<div class="msg warn">กำลังอ่าน…</div>';
   try{
     const res=await readPdf(await f.arrayBuffer()); loadRows(res);
-    m.innerHTML=res.rows.length?`<div class="msg ok">อ่านได้ ${res.rows.length} รายการ จาก ${res.pages} หน้า — ไปตรวจสอบในเมนู 4</div>`
+    m.innerHTML=res.rows.length?`<div class="msg ok">อ่านได้ ${res.rows.length} รายการ จาก ${res.pages} หน้า — ไปตรวจสอบในเมนู 3</div>`
       :`<div class="msg err">${res.chars<50?'ไฟล์นี้เป็นภาพสแกน อ่านตัวอักษรไม่ได้ — ให้ Export PDF จาก HOSxP โดยตรง':'ไม่พบรายการในรูปแบบ HN + วันที่นัด'}</div>`;
   }catch(err){m.innerHTML=`<div class="msg err">อ่านไฟล์ไม่ได้: ${esc(err.message)}</div>`}
 };
@@ -133,7 +133,7 @@ $('#fXls').onchange=async e=>{
     addrMap=new Map(); loadRows({rows,bad,text:''});
     P.forEach((p,i)=>p.addr=rows[i].addr);
     renderAll();
-    m.innerHTML=`<div class="msg ok">อ่านได้ ${rows.length} ราย — ไปตรวจสอบในเมนู 4</div>`+(bad.length?`<div class="msg err">แถวที่ไม่มี HN: ${bad.join(', ')}</div>`:'');
+    m.innerHTML=`<div class="msg ok">อ่านได้ ${rows.length} ราย — ไปตรวจสอบในเมนู 3</div>`+(bad.length?`<div class="msg err">แถวที่ไม่มี HN: ${bad.join(', ')}</div>`:'');
   }catch(err){m.innerHTML=`<div class="msg err">อ่านไฟล์ไม่ได้: ${esc(err.message)}</div>`}
   e.target.value='';
 };
@@ -200,7 +200,7 @@ function globalChecks(){
   if(seq.length){const have=new Set(seq),miss=[];for(let i=1;i<=Math.max(...seq);i++) if(!have.has(i)) miss.push(i); if(miss.length) e.push('ลำดับในใบรายชื่อหายไป: '+miss.slice(0,20).join(', '))}
   if(parseInfo.bad?.length) e.push(`มี ${parseInfo.bad.length} บรรทัด/แถวที่อ่าน HN ไม่ได้ — ตรวจไฟล์ต้นทาง`);
   const txt=S.layout.filter(b=>!off(b)).map(b=>b.text).join(' ');
-  for(const k of ['ชื่อ','วันนัดใหม่']) if(!txt.includes('{'+k+'}')&&!(k==='ชื่อ'&&txt.includes('{ที่อยู่ผู้รับ}'))) e.push(`รูปแบบใบแจ้งไม่มี {${k}} (เมนู 3)`);
+  for(const k of ['ชื่อ','วันนัดใหม่']) if(!txt.includes('{'+k+'}')&&!(k==='ชื่อ'&&txt.includes('{ที่อยู่ผู้รับ}'))) e.push(`รูปแบบใบแจ้งไม่มี {${k}} (แจ้ง admin ให้แก้ที่หน้าจัดฟอร์ม)`);
   return {e,w};
 }
 const msgs=(a,c)=>a.map(t=>`<div class="msg ${c}">${esc(t)}</div>`).join('');
@@ -320,15 +320,23 @@ $('#del').onclick=()=>{if(!cur().custom)return;S.layout=S.layout.filter(b=>b.id!
 $$('#p-tpl [data-s]').forEach(el=>el.addEventListener('input',()=>{if(!el.value)return;S[el.dataset.s]=+el.value;changed()}));
 $('#reset').onclick=()=>{if(!confirm('คืนตำแหน่งและข้อความทั้งหมดเป็นค่าเดิม?'))return;S.layout=LAYOUT();S.size=S.lead=100;sel='head';save();fillForm();renderAll()};
 $('#expo').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({layout:S.layout,size:S.size,lead:S.lead},null,1)],{type:'application/json'}));a.download='ฟอร์มเลื่อนนัด.json';a.click()};
-$('#impo').onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;
-  try{const j=JSON.parse(await f.text());
+function applyForm(j){
     if(!Array.isArray(j.layout)||!j.layout.length||!j.layout.every(b=>/^\w+$/.test(b.id)&&typeof b.text==='string')) throw 0;
     S.layout=j.layout.map(b=>Object.assign(B(b.id,'กล่อง',0,0,50,''),b,{x:+b.x||0,y:+b.y||0,w:+b.w||50,size:+b.size||100,indent:+b.indent||0,align:['left','center','right'].includes(b.align)?b.align:'left'}));
     S.size=+j.size||100;S.lead=+j.lead||100;save();fillForm();renderAll();
-  }catch(err){alert('ไฟล์ฟอร์มไม่ถูกต้อง')}
+}
+$('#impo').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{applyForm(JSON.parse(await f.text()))}catch(err){alert('ไฟล์ฟอร์มไม่ถูกต้อง')}
   e.target.value='';
 };
+/* ฟอร์มกลางจากเซิร์ฟเวอร์: staff ใช้ตามนี้เสมอ ส่วน admin รับเมื่อมีการเผยแพร่ใหม่ (ไม่ทับร่างที่กำลังแก้) */
+function syncForm(role,form){
+  try{
+    if(form&&(role==='staff'||S.formAt!==form.at)){S.formAt=form.at;applyForm(form)}
+    else if(!form&&role==='staff'){S.layout=LAYOUT();S.size=S.lead=100;save();fillForm();renderAll()}
+  }catch(e){}
+}
 function setFont(){ /* ถ้าเครื่องไม่มี TH Sarabun ให้ใช้ Sarabun ขนาดที่ดูเท่ากัน */
   const c=document.createElement('canvas').getContext('2d'), w=f=>{c.font='72px '+f;return c.measureText('โรงพยาบาลร้องกวาง abcdefg').width};
   const has=['TH Sarabun New','TH SarabunPSK','TH SarabunIT9'].find(f=>w(`"${f}",monospace`)!==w('monospace'));
@@ -347,7 +355,7 @@ function renderSheets(){
   $('#sheets').innerHTML=g.e.length&&!S.newDate?'':list.map(letter).join('');
   fit();
   const skip=P.filter(p=>p.send).length-list.length;
-  $('#pmsg').innerHTML=msgs(g.e,'err')+msgs(g.w,'warn')+(skip?`<div class="msg err">${skip} รายยังไม่ผ่านการตรวจสอบ จึงไม่อยู่ในชุดพิมพ์ (ดูเมนู 4)</div>`:'')+(overflow.length?`<div class="msg err">ข้อความทับกันหรือหลุดขอบ (ปรับที่เมนู 3) ฉบับที่: ${overflow.join(', ')}</div>`:'')+`<div class="msg ok">จดหมาย ${$$('#sheets .sheet').length} ฉบับ</div>`;
+  $('#pmsg').innerHTML=msgs(g.e,'err')+msgs(g.w,'warn')+(skip?`<div class="msg err">${skip} รายยังไม่ผ่านการตรวจสอบ จึงไม่อยู่ในชุดพิมพ์ (ดูเมนู 3)</div>`:'')+(overflow.length?`<div class="msg err">ข้อความทับกันหรือหลุดขอบ (ปรับที่หน้าจัดฟอร์ม โดย admin) ฉบับที่: ${overflow.join(', ')}</div>`:'')+`<div class="msg ok">จดหมาย ${$$('#sheets .sheet').length} ฉบับ</div>`;
 }
 function renderAll(){renderTable();renderSheets();renderPreview()}
 const canPrint=()=>{

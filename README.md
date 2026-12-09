@@ -1,9 +1,9 @@
-# จดหมายเลื่อนนัด รพ.ร้องกวาง v1.4
+# จดหมายเลื่อนนัด รพ.ร้องกวาง v1.5
 
 ## ติดตั้ง
 ### 1. ระบบล็อกอิน (Google Apps Script)
 1. script.google.com > New project > วางโค้ดจาก `gas/Code.gs`
-2. Project Settings > Script properties > เพิ่ม `ALLOWED_EMAILS` = Gmail ผู้รับผิดชอบ (คั่นหลายคนด้วย ,)
+2. Project Settings > Script properties > เพิ่ม `ALLOWED_EMAILS` = Gmail ผู้รับผิดชอบ (คั่นหลายคนด้วย ,) — กลุ่มนี้เป็น admin; ถ้าต้องการแยก ให้เพิ่ม `ADMIN_EMAILS`
 3. เลือกฟังก์ชัน `authorize` > Run > กดอนุญาต
 4. Deploy > New deployment > Web app > Execute as **Me** / Who has access **Anyone**
 5. คัดลอก URL ที่ลงท้าย `/exec`
@@ -24,4 +24,8 @@
 ## การใช้ประจำ
 1. ล็อกอิน > นำเข้า Excel 5 คอลัมน์: HN, ชื่อผู้ป่วย, ที่อยู่ผู้ป่วย, คลินิก, วันที่นัด
 2. ตั้งวันนัดใหม่ > ตรวจรายชื่อ > พิมพ์
-3. ฟอร์มที่จัดไว้จำเฉพาะเครื่อง/เบราว์เซอร์นั้น ย้ายเครื่องด้วยปุ่ม "บันทึกฟอร์มเป็นไฟล์"
+3. admin จัดฟอร์มแล้วกด "ใช้ฟอร์มนี้กับทุกคน"
+4. admin เพิ่ม/ลบ staff ที่เมนู "ผู้ใช้งาน"
+
+## อัปเดต Apps Script (คง URL เดิม)
+วางโค้ด `gas/Code.gs` ทับของเดิม > Save > Deploy > Manage deployments > ✏️ > Version **New version** > Deploy

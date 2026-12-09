@@ -66,3 +66,4 @@ aside .logo{width:64px;height:64px;display:block;margin:0 6px 10px;border-radius
 body.locked aside,body.locked main,body.locked #menu{display:none!important}
 body:not(.locked) #lock{display:none}
 @media print{body.locked #lock{display:none}}
+[hidden]{display:none!important}
