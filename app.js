@@ -195,6 +195,7 @@ function globalChecks(){
   if(S.newDate&&S.oldDate){const n=Math.round((dt(S.newDate)-dt(S.oldDate))/864e5); if(n>28) w.push(`เลื่อนออกไป ${n} วัน — ให้แพทย์คัดกรองรายที่รอไม่ได้ (หลังผ่าตัด ใส่เฝือก ยาจะหมด)`)}
   if(S.oldDate){const n=Math.round((dt(S.oldDate)-dt(S.docDate))/864e5); if(n<10) w.push(`เหลือ ${n} วันก่อนนัดเดิม จดหมายอาจถึงไม่ทัน ควรโทรแจ้งด้วย`)}
   const cl=[...new Set(sel.map(p=>p.clinic).filter(Boolean))]; if(cl.length>1) w.push('มีหลายคลินิกในรายชื่อที่เลือก: '+cl.join(', ')+' — ใบแจ้งใช้ชื่อคลินิกจากเมนู 2 เหมือนกันทุกฉบับ (เลือกส่งเฉพาะคลินิกได้ที่เมนู 3)');
+  if(!S.doctor.trim()) w.push('ยังไม่ได้ใส่ชื่อแพทย์ (เมนู 2)');
   const sur=S.doctor.trim().split(/\s+/).pop(), flat=doctorText.replace(/\s/g,''), nn=s=>s.replace(/ณ/g,'น');
   if(sur&&flat&&!flat.includes(sur)&&nn(flat).includes(nn(sur))) w.push(`นามสกุลแพทย์ "${sur}" สะกด ณ/น ไม่ตรงกับใบรายชื่อ HOSxP — ยืนยันตัวสะกดก่อน`);
   const seq=P.map(p=>p.seq).filter(Boolean);
