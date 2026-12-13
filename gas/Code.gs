@@ -1,5 +1,5 @@
 /**
- * ระบบล็อกอิน OTP สำหรับเว็บจดหมายเลื่อนนัด รพ.ร้องกวาง (v1.5)
+ * ระบบล็อกอิน OTP สำหรับเว็บจดหมายเลื่อนนัด รพ.ร้องกวาง (v1.6 · ส่ง log OTP เข้า OTP Monitor)
  * ไม่รับ ไม่เก็บ ข้อมูลผู้ป่วย
  * ตั้งค่า: Project Settings > Script properties
  *   ALLOWED_EMAILS = a@gmail.com,b@gmail.com  (เป็น admin ถ้าไม่ได้ตั้ง ADMIN_EMAILS)
@@ -121,7 +121,7 @@ function requestOtp_(q) {
   c.put('o_' + email, JSON.stringify({ h: hash_(email + code), n: 0, exp: Date.now() + OTP_TTL * 1000 }), OTP_TTL);
   c.put('w_' + email, '1', 60);
   c.put('n_' + email, String(sent + 1), 3600);
-  MailApp.sendEmail(email, 'รหัส OTP เว็บจดหมายเลื่อนนัด รพ.ร้องกวาง',
+  otpSendEmail_(email, 'รหัส OTP เว็บจดหมายเลื่อนนัด รพ.ร้องกวาง',
     'รหัสของท่านคือ ' + code + '\nใช้ได้ภายใน 5 นาที\n\nหากท่านไม่ได้ขอรหัสนี้ ไม่ต้องดำเนินการใด ๆ');
   return { ok: true };
 }
@@ -154,3 +154,33 @@ function check_(q) {
 
 /** กด Run ฟังก์ชันนี้ครั้งแรกเพื่ออนุญาตให้ส่งอีเมล */
 function authorize() { MailApp.getRemainingDailyQuota(); }
+
+/* ===== OTP Monitor v1 — บันทึกการส่ง OTP ลงชีต "OTP Monitor" (ชีตเปิดได้เฉพาะเจ้าของ) =====
+ * ใช้ otpSendEmail_(...) แทน MailApp.sendEmail(...) เฉพาะจุดที่ส่งรหัส OTP (อาร์กิวเมนต์เหมือนกันทุกอย่าง)
+ * ถ้าบันทึก log ไม่สำเร็จ OTP ยังส่งตามปกติ · หลังวางโค้ดครั้งแรก ให้รัน otpMonitorTest 1 ครั้งเพื่อกดอนุญาตสิทธิ์ */
+const OTP_MON = { sheetId: '1gNdu-DP1LwM6Kui4dQOPzCvQBOvHOSagKPGkVmsxLZw', app: 'PostponeLetter (จดหมายเลื่อนนัด)' };
+function otpSendEmail_(a, b, c, d) {
+  const to = (a && typeof a === 'object') ? a.to : a;
+  try {
+    if (d !== undefined) MailApp.sendEmail(a, b, c, d);
+    else if (b !== undefined) MailApp.sendEmail(a, b, c);
+    else MailApp.sendEmail(a);
+  } catch (e) { otpLog_(to, false); throw e; }
+  otpLog_(to, true);
+}
+function otpLog_(to, ok) {
+  try {
+    const s = String(to || ''), i = s.indexOf('@');
+    const masked = i < 1 ? '***' : s.slice(0, 1) + '***' + s.slice(i);
+    let remaining = '', sender = '';
+    try { remaining = MailApp.getRemainingDailyQuota(); } catch (e) {}
+    try { sender = Session.getEffectiveUser().getEmail(); } catch (e) {}
+    SpreadsheetApp.openById(OTP_MON.sheetId).getSheetByName('Log')
+      .appendRow([new Date(), OTP_MON.app, sender, masked, ok ? 'OK' : 'FAIL', remaining]);
+  } catch (e) { console.warn('OTP Monitor: บันทึก log ไม่สำเร็จ ' + e); }
+}
+/** รันจาก editor 1 ครั้ง: ขอสิทธิ์และตรวจว่าเข้าชีต OTP Monitor ได้ (ไม่เขียนข้อมูล) */
+function otpMonitorTest() {
+  const name = SpreadsheetApp.openById(OTP_MON.sheetId).getName();
+  Logger.log('เข้าชีต ' + name + ' ได้ · บัญชี ' + Session.getEffectiveUser().getEmail() + ' · โควตาเหลือ ' + MailApp.getRemainingDailyQuota());
+}
